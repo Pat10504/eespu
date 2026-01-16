@@ -1,0 +1,11 @@
+﻿charger_id,charger_name,location,max_power_kw,charger_type
+1,EV Charger 01,Zone A,50,DC Ultra Fast
+2,EV Charger 02,Zone A,50,DC Ultra Fast
+3,EV Charger 03,Zone A,150,DC Fast
+4,EV Charger 04,Zone A,150,DC Ultra Fast
+5,EV Charger 05,Zone C,50,AC
+6,EV Charger 06,Zone C,22,DC Ultra Fast
+7,EV Charger 07,Zone C,22,DC Fast
+8,EV Charger 08,Zone B,22,AC
+9,EV Charger 09,Zone B,50,DC Fast
+10,EV Charger 10,Zone A,150,DC Ultra Fast

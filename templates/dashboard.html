@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Energy Management Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+
+    <style>
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --bg-card-hover: #1f2937;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-purple: #8b5cf6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --glow-blue: rgba(59, 130, 246, 0.3);
+            --glow-cyan: rgba(6, 182, 212, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-card) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.warning { background: var(--accent-yellow); }
+        .status-dot.critical { background: var(--accent-red); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 1.5rem 2rem;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        /* Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 20px var(--glow-blue);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .card-icon.blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+        .card-icon.cyan { background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan); }
+        .card-icon.green { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .card-icon.yellow { background: rgba(245, 158, 11, 0.2); color: var(--accent-yellow); }
+        .card-icon.red { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .card-icon.purple { background: rgba(139, 92, 246, 0.2); color: var(--accent-purple); }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-value.blue { color: var(--accent-blue); }
+        .card-value.cyan { color: var(--accent-cyan); }
+        .card-value.green { color: var(--accent-green); }
+        .card-value.yellow { color: var(--accent-yellow); }
+        .card-value.red { color: var(--accent-red); }
+
+        .card-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Chart Section */
+        .chart-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-btn {
+            padding: 0.4rem 0.8rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .chart-btn:hover, .chart-btn.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            overflow: hidden;
+        }
+
+        /* Current Position Indicator - shows where data is being read */
+        .position-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(6, 182, 212, 0.15);
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: var(--accent-cyan);
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .position-indicator.active {
+            opacity: 1;
+        }
+
+        .position-indicator .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            animation: dotPulse 0.8s infinite;
+            box-shadow: 0 0 8px var(--accent-cyan);
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        /* Gauge */
+        .gauge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .gauge-wrapper {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: var(--bg-secondary);
+            stroke-width: 20;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke-width: 20;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: center;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .gauge-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .gauge-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .gauge-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Bottom Section */
+        .bottom-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        /* Alert Panel */
+        .alert-list {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            background: var(--bg-secondary);
+            border-left: 3px solid transparent;
+        }
+
+        .alert-item.critical {
+            border-left-color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .alert-item.warning {
+            border-left-color: var(--accent-yellow);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .alert-item.info {
+            border-left-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .alert-icon {
+            font-size: 1.1rem;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-message {
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+
+        .alert-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Charger Status */
+        .charger-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .charger-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .charger-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .charger-status.active { background: var(--accent-green); }
+        .charger-status.idle { background: var(--text-muted); }
+
+        .charger-name {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .charger-power {
+            font-size: 0.75rem;
+            color: var(--accent-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            margin-left: auto;
+        }
+
+        /* Peak Time Indicator */
+        .peak-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .peak-indicator.peak {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.1));
+            border: 1px solid var(--accent-yellow);
+        }
+
+        .peak-indicator.off-peak {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--accent-green);
+        }
+
+        /* Control Panel */
+        .control-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .control-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Simulation Controls */
+        .simulation-panel {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .simulation-title {
+            font-size: 0.85rem;
+            color: var(--accent-purple);
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+        }
+
+        .simulation-slider {
+            width: 100%;
+            margin: 0.5rem 0;
+            -webkit-appearance: none;
+            height: 8px;
+            background: var(--bg-card);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .simulation-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--accent-purple);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .simulation-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .sim-btn {
+            flex: 1;
+            padding: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .sim-btn:hover {
+            background: var(--accent-purple);
+            border-color: var(--accent-purple);
+        }
+
+        .sim-btn.playing {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .chart-section {
+                grid-template-columns: 1fr;
+            }
+            .bottom-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--bg-secondary);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <img src="/static/channels4_profile.png" alt="SPU Logo" style="height: 100px; margin-right: 12px; ">
+            <div class="logo-text">
+                <h1>EV Energy Management</h1>
+                <span>ระบบจำลองการจัดการพลังงานสำหรับการชาร์จยานยนต์ไฟฟ้า</span>
+            </div>
+        </div>
+        <div class="header-status">
+            <div class="status-indicator">
+                <div class="status-dot" id="systemStatus"></div>
+                <span id="statusText">ปกติ</span>
+            </div>
+            <div class="status-indicator">
+                <span style="color: var(--text-muted)">🕐</span>
+                <span id="currentTime">--:--</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Stats Cards -->
+        <div class="dashboard-grid">
+            <!-- Total Load -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">ภาระรวม</span>
+                    <div class="card-icon blue">📊</div>
+                </div>
+                <div class="card-value blue" id="totalLoad">--</div>
+                <div class="card-subtitle">kW (<span id="loadPercent">--</span>% ของพิกัด)</div>
+            </div>
+
+            <!-- EV Load -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">ภาระ EV ชาร์จ</span>
+                    <div class="card-icon cyan">🔌</div>
+                </div>
+                <div class="card-value cyan" id="evLoad">--</div>
+                <div class="card-subtitle">kW (<span id="activeChargers">--</span>/<span id="totalChargers">--</span> สถานี)</div>
+            </div>
+
+            <!-- Available Capacity -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">กำลังที่รับได้</span>
+                    <div class="card-icon green">✓</div>
+                </div>
+                <div class="card-value green" id="availableCapacity">--</div>
+                <div class="card-subtitle">kW ก่อนถึงขีดจำกัด</div>
+            </div>
+
+            <!-- Transformer Temp -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">อุณหภูมิหม้อแปลง</span>
+                    <div class="card-icon yellow">🌡️</div>
+                </div>
+                <div class="card-value yellow" id="transformerTemp">--</div>
+                <div class="card-subtitle">°C (Top Oil Temperature)</div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="chart-section">
+            <!-- Main Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">📈 กราฟภาระไฟฟ้าตามเวลา</span>
+                    <div class="chart-controls">
+                        <button class="chart-btn active" onclick="updateChart(6)">6 ชม.</button>
+                        <button class="chart-btn" onclick="updateChart(12)">12 ชม.</button>
+                        <button class="chart-btn" onclick="updateChart(24)">24 ชม.</button>
+                        <button class="chart-btn" onclick="updateChart(168)">7 วัน</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="loadChart"></canvas>
+                    <div class="position-indicator" id="positionIndicator">
+                        <div class="dot"></div>
+                        <span>กำลังอ่าน: <strong id="currentReadTime">--:--</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gauge -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">⚡ ระดับภาระหม้อแปลง</span>
+                </div>
+                <div class="gauge-container">
+                    <div class="gauge-wrapper">
+                        <svg viewBox="0 0 200 200">
+                            <circle class="gauge-bg" cx="100" cy="100" r="80"></circle>
+                            <circle class="gauge-fill" id="gaugeFill" cx="100" cy="100" r="80"
+                                stroke="var(--accent-green)"
+                                stroke-dasharray="502"
+                                stroke-dashoffset="502"></circle>
+                        </svg>
+                        <div class="gauge-text">
+                            <div class="gauge-value" id="gaugeValue">0%</div>
+                            <div class="gauge-label">ของพิกัด</div>
+                        </div>
+                    </div>
+                    <div id="peakIndicator" class="peak-indicator off-peak" style="margin-top: 1rem;">
+                        <span>🌙</span>
+                        <span id="peakText">ช่วง Off-Peak</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section -->
+        <div class="bottom-section">
+            <!-- Alert Panel -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">🔔 การแจ้งเตือน</span>
+                </div>
+                <div class="alert-list" id="alertList">
+                    <div class="alert-item info">
+                        <span class="alert-icon">ℹ️</span>
+                        <div class="alert-content">
+                            <div class="alert-message">ระบบเริ่มต้นทำงาน</div>
+                            <div class="alert-time">กำลังโหลดข้อมูล...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charger Status -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">🔋 สถานะสถานีชาร์จ</span>
+                </div>
+                <div class="charger-grid" id="chargerGrid">
+                    <!-- Charger items will be populated here -->
+                </div>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <span class="chart-title">⚙️ สถานะควบคุม</span>
+                </div>
+                <div class="control-panel">
+                    <div class="control-item">
+                        <span class="control-label">พิกัดหม้อแปลง</span>
+                        <span class="control-value" id="transformerRating">50,000 kW</span>
+                    </div>
+                    <div class="control-item">
+                        <span class="control-label">ขีดจำกัดภาระ (80%)</span>
+                        <span class="control-value" id="loadLimit">40,000 kW</span>
+                    </div>
+                    <div class="control-item">
+                        <span class="control-label">ภาระพื้นฐาน</span>
+                        <span class="control-value" id="baseLoad">-- kW</span>
+                    </div>
+                    <div class="control-item">
+                        <span class="control-label">กำลังเกิน</span>
+                        <span class="control-value" style="color: var(--accent-red)" id="excessPower">0 kW</span>
+                    </div>
+                </div>
+
+                <!-- Simulation Panel -->
+                <div class="simulation-panel">
+                    <div class="simulation-title">🎮 จำลองสถานการณ์</div>
+                    <input type="range" class="simulation-slider" id="simSlider" min="0" max="671" value="0">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted);">
+                        <span id="simStartTime">วันจันทร์ 00:00</span>
+                        <span id="simEndTime">วันอาทิตย์ 23:45</span>
+                    </div>
+                    <div class="simulation-buttons">
+                        <button class="sim-btn" id="playBtn" onclick="togglePlay()">▶ เล่น</button>
+                        <button class="sim-btn" onclick="resetSimulation()">⟳ รีเซ็ต</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // Global Variables
+        // ==========================================
+        let loadChart = null;
+        let isPlaying = false;
+        let playInterval = null;
+        let currentSimIndex = 0;
+        let maxSimIndex = 671;
+
+        // ==========================================
+        // Initialize Dashboard
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            fetchCurrentStatus();
+            fetchLoadHistory(24);
+            fetchAlerts();
+            generateChargerGrid();
+
+            // Update every 5 seconds
+            setInterval(fetchCurrentStatus, 5000);
+            setInterval(fetchAlerts, 10000);
+        });
+
+        // ==========================================
+        // Chart Initialization
+        // ==========================================
+
+        // Custom plugin for drawing current position line
+        const currentPositionPlugin = {
+            id: 'currentPositionLine',
+            afterDraw: (chart) => {
+                if (chart.currentPositionIndex === undefined || chart.currentPositionIndex < 0) return;
+                if (!isPlaying && chart.currentPositionIndex === 0) return;
+
+                const ctx = chart.ctx;
+                const xAxis = chart.scales.x;
+                const yAxis = chart.scales.y;
+
+                const dataIndex = chart.currentPositionIndex;
+                const labels = chart.data.labels;
+
+                if (dataIndex >= labels.length) return;
+
+                // Get x position for current index
+                const x = xAxis.getPixelForValue(labels[dataIndex]);
+
+                // Get y value for the total load at this position
+                const totalLoadData = chart.data.datasets[0].data;
+                const yValue = totalLoadData[dataIndex];
+                const y = yAxis.getPixelForValue(yValue);
+
+                // Draw vertical line with glow effect
+                ctx.save();
+
+                // Glow effect
+                ctx.shadowColor = '#06b6d4';
+                ctx.shadowBlur = 15;
+                ctx.strokeStyle = 'rgba(6, 182, 212, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([]);
+
+                ctx.beginPath();
+                ctx.moveTo(x, yAxis.top);
+                ctx.lineTo(x, yAxis.bottom);
+                ctx.stroke();
+
+                // Draw main line
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x, yAxis.top);
+                ctx.lineTo(x, yAxis.bottom);
+                ctx.stroke();
+
+                // Draw glowing dot at current data point
+                if (yValue !== undefined) {
+                    // Outer glow
+                    ctx.beginPath();
+                    ctx.arc(x, y, 12, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
+                    ctx.fill();
+
+                    // Middle glow
+                    ctx.beginPath();
+                    ctx.arc(x, y, 8, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(6, 182, 212, 0.4)';
+                    ctx.fill();
+
+                    // Inner dot
+                    ctx.beginPath();
+                    ctx.arc(x, y, 5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#06b6d4';
+                    ctx.shadowColor = '#06b6d4';
+                    ctx.shadowBlur = 10;
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+        };
+
+        // Register the plugin
+        Chart.register(currentPositionPlugin);
+
+        function initChart() {
+            const ctx = document.getElementById('loadChart').getContext('2d');
+
+            loadChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'ภาระรวม',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'ภาระพื้นฐาน',
+                            data: [],
+                            borderColor: '#94a3b8',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'ภาระ EV',
+                            data: [],
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'ขีดจำกัด',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'transparent',
+                            borderDash: [10, 5],
+                            tension: 0,
+                            borderWidth: 2,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#94a3b8',
+                                usePointStyle: true,
+                                padding: 15
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a2234',
+                            titleColor: '#f1f5f9',
+                            bodyColor: '#94a3b8',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' +
+                                           context.parsed.y.toLocaleString() + ' kW';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.3)'
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                maxRotation: 0
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(51, 65, 85, 0.3)'
+                            },
+                            ticks: {
+                                color: '#64748b',
+                                callback: function(value) {
+                                    return value.toLocaleString() + ' kW';
+                                }
+                            },
+                            min: 0,
+                            max: 50000
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // API Calls
+        // ==========================================
+        async function fetchCurrentStatus() {
+            try {
+                const response = await fetch('/api/current-status');
+                const data = await response.json();
+
+                if (data.error) {
+                    console.error('Error:', data.error);
+                    return;
+                }
+
+                updateDashboard(data.current);
+            } catch (error) {
+                console.error('Error fetching status:', error);
+            }
+        }
+
+        async function fetchLoadHistory(hours) {
+            try {
+                const response = await fetch(`/api/load-history?hours=${hours}`);
+                const data = await response.json();
+
+                updateChartData(data);
+
+                // Update button states
+                document.querySelectorAll('.chart-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.textContent.includes(hours === 168 ? '7' : hours)) {
+                        btn.classList.add('active');
+                    }
+                });
+            } catch (error) {
+                console.error('Error fetching history:', error);
+            }
+        }
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('/api/alerts');
+                const alerts = await response.json();
+
+                updateAlerts(alerts);
+            } catch (error) {
+                console.error('Error fetching alerts:', error);
+            }
+        }
+
+        async function simulateTime(index) {
+            try {
+                const response = await fetch(`/api/simulate-time?index=${index}`);
+                const result = await response.json();
+
+                if (result.data) {
+                    updateDashboard(result.data);
+                    maxSimIndex = result.max_index;
+
+                    // Update chart position indicator
+                    updateChartPosition(index, result.data.timestamp);
+                }
+            } catch (error) {
+                console.error('Error simulating:', error);
+            }
+        }
+
+        // ==========================================
+        // Update Functions
+        // ==========================================
+        function updateDashboard(data) {
+            // Update main values
+            document.getElementById('totalLoad').textContent =
+                Math.round(data.total_load_kw).toLocaleString();
+            document.getElementById('loadPercent').textContent =
+                data.total_load_percent.toFixed(1);
+            document.getElementById('evLoad').textContent =
+                Math.round(data.ev_load_kw).toLocaleString();
+            document.getElementById('activeChargers').textContent = data.active_chargers;
+            document.getElementById('totalChargers').textContent = data.total_chargers || 10;
+            document.getElementById('availableCapacity').textContent =
+                Math.round(data.available_capacity_kw).toLocaleString();
+            document.getElementById('transformerTemp').textContent =
+                data.transformer_temp_c.toFixed(1);
+            document.getElementById('baseLoad').textContent =
+                Math.round(data.base_load_kw).toLocaleString() + ' kW';
+
+            // Update gauge
+            updateGauge(data.total_load_percent);
+
+            // Update peak indicator
+            updatePeakIndicator(data.is_peak_time, data.peak_period);
+
+            // Update status
+            updateSystemStatus(data);
+
+            // Update time
+            if (data.timestamp) {
+                const timestamp = new Date(data.timestamp);
+                document.getElementById('currentTime').textContent =
+                    timestamp.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            // Update charger visualization
+            updateChargerVisualization(data.active_chargers);
+        }
+
+        function updateGauge(percent) {
+            const gauge = document.getElementById('gaugeFill');
+            const gaugeValue = document.getElementById('gaugeValue');
+
+            // Calculate offset (502 is circumference of circle with r=80)
+            const circumference = 502;
+            const offset = circumference - (percent / 100 * circumference);
+
+            gauge.style.strokeDashoffset = offset;
+            gaugeValue.textContent = percent.toFixed(1) + '%';
+
+            // Update color based on level
+            if (percent >= 90) {
+                gauge.style.stroke = 'var(--accent-red)';
+                gaugeValue.style.color = 'var(--accent-red)';
+            } else if (percent >= 75) {
+                gauge.style.stroke = 'var(--accent-yellow)';
+                gaugeValue.style.color = 'var(--accent-yellow)';
+            } else {
+                gauge.style.stroke = 'var(--accent-green)';
+                gaugeValue.style.color = 'var(--accent-green)';
+            }
+        }
+
+        function updatePeakIndicator(isPeak, period) {
+            const indicator = document.getElementById('peakIndicator');
+            const text = document.getElementById('peakText');
+
+            if (isPeak) {
+                indicator.classList.remove('off-peak');
+                indicator.classList.add('peak');
+                indicator.querySelector('span').textContent = '⚠️';
+
+                if (period === 'morning_peak') {
+                    text.textContent = 'ช่วง Peak เช้า (09:00-11:00)';
+                } else {
+                    text.textContent = 'ช่วง Peak เย็น (18:00-21:00)';
+                }
+            } else {
+                indicator.classList.remove('peak');
+                indicator.classList.add('off-peak');
+                indicator.querySelector('span').textContent = '🌙';
+                text.textContent = 'ช่วง Off-Peak';
+            }
+        }
+
+        function updateSystemStatus(data) {
+            const statusDot = document.getElementById('systemStatus');
+            const statusText = document.getElementById('statusText');
+
+            statusDot.classList.remove('warning', 'critical');
+
+            if (data.is_critical) {
+                statusDot.classList.add('critical');
+                statusText.textContent = 'วิกฤต!';
+            } else if (data.is_overload || data.is_warning) {
+                statusDot.classList.add('warning');
+                statusText.textContent = 'เตือน';
+            } else {
+                statusText.textContent = 'ปกติ';
+            }
+        }
+
+        function updateChartData(data) {
+            if (!loadChart || !data || data.length === 0) return;
+
+            // Downsample if too many points
+            let chartData = data;
+            if (data.length > 200) {
+                const step = Math.ceil(data.length / 200);
+                chartData = data.filter((_, i) => i % step === 0);
+            }
+
+            loadChart.data.labels = chartData.map(d => d.time);
+            loadChart.data.datasets[0].data = chartData.map(d => d.total_load_kw);
+            loadChart.data.datasets[1].data = chartData.map(d => d.base_load_kw);
+            loadChart.data.datasets[2].data = chartData.map(d => d.ev_load_kw);
+            loadChart.data.datasets[3].data = chartData.map(d => d.load_limit_kw);
+
+            loadChart.update('none');
+        }
+
+        function updateAlerts(alerts) {
+            const alertList = document.getElementById('alertList');
+
+            if (!alerts || alerts.length === 0) {
+                alertList.innerHTML = `
+                    <div class="alert-item info">
+                        <span class="alert-icon">✓</span>
+                        <div class="alert-content">
+                            <div class="alert-message">ไม่มีการแจ้งเตือน</div>
+                            <div class="alert-time">ระบบทำงานปกติ</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            alertList.innerHTML = alerts.map(alert => {
+                const icon = alert.type === 'critical' ? '🔴' :
+                            alert.type === 'warning' ? '🟡' : 'ℹ️';
+                return `
+                    <div class="alert-item ${alert.type}">
+                        <span class="alert-icon">${icon}</span>
+                        <div class="alert-content">
+                            <div class="alert-message">${alert.message}</div>
+                            <div class="alert-time">${new Date(alert.timestamp).toLocaleString('th-TH')}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function generateChargerGrid() {
+            const grid = document.getElementById('chargerGrid');
+            let html = '';
+
+            for (let i = 1; i <= 10; i++) {
+                html += `
+                    <div class="charger-item" id="charger${i}">
+                        <div class="charger-status idle"></div>
+                        <span class="charger-name">EV ${i.toString().padStart(2, '0')}</span>
+                        <span class="charger-power">-- kW</span>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function updateChargerVisualization(activeCount) {
+            // Randomly activate chargers for visualization
+            const chargers = document.querySelectorAll('.charger-item');
+
+            // Reset all
+            chargers.forEach(c => {
+                c.querySelector('.charger-status').classList.remove('active');
+                c.querySelector('.charger-status').classList.add('idle');
+                c.querySelector('.charger-power').textContent = '-- kW';
+            });
+
+            // Activate random chargers
+            const activeIndices = [];
+            while (activeIndices.length < activeCount) {
+                const rand = Math.floor(Math.random() * 10);
+                if (!activeIndices.includes(rand)) {
+                    activeIndices.push(rand);
+                }
+            }
+
+            activeIndices.forEach(idx => {
+                const charger = chargers[idx];
+                charger.querySelector('.charger-status').classList.remove('idle');
+                charger.querySelector('.charger-status').classList.add('active');
+
+                // Random power between common values
+                const powers = [7, 22, 50, 150];
+                const power = powers[Math.floor(Math.random() * 3)];
+                charger.querySelector('.charger-power').textContent = power + ' kW';
+            });
+        }
+
+        // ==========================================
+        // Chart Controls
+        // ==========================================
+        function updateChart(hours) {
+            fetchLoadHistory(hours);
+        }
+
+        // ==========================================
+        // Simulation Controls
+        // ==========================================
+        function togglePlay() {
+            const btn = document.getElementById('playBtn');
+            const indicator = document.getElementById('positionIndicator');
+            const dot = indicator.querySelector('.dot');
+
+            if (isPlaying) {
+                isPlaying = false;
+                clearInterval(playInterval);
+                btn.classList.remove('playing');
+                btn.textContent = '▶ เล่น';
+
+                // Stop dot animation when paused
+                dot.style.animationPlayState = 'paused';
+            } else {
+                isPlaying = true;
+                btn.classList.add('playing');
+                btn.textContent = '⏸ หยุด';
+
+                // Resume dot animation
+                dot.style.animationPlayState = 'running';
+
+                playInterval = setInterval(() => {
+                    currentSimIndex++;
+                    if (currentSimIndex > maxSimIndex) {
+                        currentSimIndex = 0;
+                    }
+
+                    document.getElementById('simSlider').value = currentSimIndex;
+                    simulateTime(currentSimIndex);
+                }, 200); // Update every 200ms
+            }
+        }
+
+        function resetSimulation() {
+            if (isPlaying) {
+                togglePlay();
+            }
+            currentSimIndex = 0;
+            document.getElementById('simSlider').value = 0;
+            simulateTime(0);
+
+            // Hide position indicator on reset
+            hideChartPosition();
+        }
+
+        // Slider event
+        document.getElementById('simSlider').addEventListener('input', function(e) {
+            currentSimIndex = parseInt(e.target.value);
+            simulateTime(currentSimIndex);
+        });
+
+        // ==========================================
+        // Chart Position Indicator Control
+        // ==========================================
+
+        // Store chart data for position mapping
+        let chartDataCache = [];
+
+        function updateChartPosition(simIndex, timestamp) {
+            if (!loadChart) return;
+
+            const indicator = document.getElementById('positionIndicator');
+            const timeDisplay = document.getElementById('currentReadTime');
+
+            if (isPlaying || simIndex > 0) {
+                // Show indicator
+                indicator.classList.add('active');
+
+                // Update time display
+                if (timestamp) {
+                    const date = new Date(timestamp);
+                    timeDisplay.textContent = date.toLocaleTimeString('th-TH', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+
+                // Find matching index in chart data
+                const chartLabels = loadChart.data.labels;
+                if (chartLabels && chartLabels.length > 0) {
+                    // Map simulation index to chart data index
+                    // Calculate relative position based on simulation progress
+                    const progress = simIndex / maxSimIndex;
+                    const chartIndex = Math.floor(progress * (chartLabels.length - 1));
+
+                    loadChart.currentPositionIndex = chartIndex;
+                    loadChart.update('none');
+                }
+            } else {
+                // Hide indicator when not playing
+                indicator.classList.remove('active');
+                loadChart.currentPositionIndex = -1;
+                loadChart.update('none');
+            }
+        }
+
+        function hideChartPosition() {
+            const indicator = document.getElementById('positionIndicator');
+            indicator.classList.remove('active');
+
+            if (loadChart) {
+                loadChart.currentPositionIndex = -1;
+                loadChart.update('none');
+            }
+        }
+    </script>
+</body>
+</html>
