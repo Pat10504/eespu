@@ -157,3 +157,21 @@ NUM_DAYS = 7                     # จำนวนวันข้อมูล
 ---
 
 พัฒนาสำหรับโครงงานวิศวกรรมไฟฟ้า มหาวิทยาลัยศรีปทุม
+
+# 1. Clone
+git clone https://github.com/Pat10504/eespu.git
+
+# 2. เข้าโฟลเดอร์
+cd eespu
+
+# 3. สร้าง virtual environment
+python -m venv venv
+
+# 4. เปิดใช้งาน (Windows)
+venv\Scripts\activate
+
+# 5. ติดตั้ง dependencies
+pip install -r requirements.txt
+
+# 6. รัน
+python app.py
